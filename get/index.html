@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Getworx Job Portal Preview</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const JOBS = [
+      { id: 'acme-1', title: 'Senior Frontend Engineer', company: 'Acme Corp', location: 'Bengaluru', exp: '5-8 yrs', match: 87, skills: ['React', 'TypeScript', 'Redux'] },
+      { id: 'nova-2', title: 'Data Scientist', company: 'Nova Labs', location: 'Gurgaon', exp: '3-6 yrs', match: 78, skills: ['Python', 'ML', 'SQL'] },
+      { id: 'fortify-3', title: 'Security Engineer', company: 'Fortify', location: 'Remote', exp: '4-7 yrs', match: 82, skills: ['Security', 'Network'] },
+    ]
+
+    function GetworxPreview() {
+      const [route, setRoute] = React.useState({ name: 'home', params: {} })
+      const [applications, setApplications] = React.useState([
+        { jobId: 'acme-1', status: 'Applied', date: new Date().toLocaleDateString() },
+      ])
+      const [saved, setSaved] = React.useState([])
+      const [query, setQuery] = React.useState('')
+
+      const navigate = (name, params = {}) => setRoute({ name, params })
+
+      const apply = (jobId) => {
+        if (applications.find((a) => a.jobId === jobId)) {
+          alert('You already applied to this job.')
+          return
+        }
+        setApplications((prev) => [...prev, { jobId, status: 'Applied', date: new Date().toLocaleDateString() }])
+        navigate('submitted', { jobId })
+      }
+
+      const withdraw = (jobId) => {
+        if (!confirm('Withdraw application?')) return
+        setApplications((prev) => prev.filter((a) => a.jobId !== jobId))
+      }
+
+      const saveJob = (jobId) => {
+        setSaved((s) => (s.includes(jobId) ? s.filter((x) => x !== jobId) : [...s, jobId]))
+      }
+
+      const filteredJobs = JOBS.filter((j) => {
+        const q = query.trim().toLowerCase()
+        if (!q) return true
+        return (j.title + ' ' + j.company + ' ' + j.location + ' ' + j.skills.join(' ')).toLowerCase().includes(q)
+      })
+
+      return (
+        <div style={{ fontFamily: 'Inter, system-ui, sans-serif', minHeight: '100vh', background: '#f8fafc' }}>
+          <TopNav onNavigate={navigate} />
+          <div style={{ display: 'flex', gap: 20, padding: 24, maxWidth: 1100, margin: '0 auto' }}>
+            <main style={{ flex: 1 }}>
+              {route.name === 'home' && (
+                <Home
+                  onSearch={(q) => { setQuery(q); navigate('browse') }}
+                  jobs={filteredJobs}
+                  onOpen={(id) => navigate('job', { id })}
+                  onSave={saveJob}
+                  saved={saved}
+                />
+              )}
+
+              {route.name === 'browse' && (
+                <Browse
+                  jobs={filteredJobs}
+                  onOpen={(id) => navigate('job', { id })}
+                  onSave={saveJob}
+                  saved={saved}
+                  query={query}
+                  setQuery={setQuery}
+                />
+              )}
+
+              {route.name === 'job' && (
+                <JobDetails
+                  id={route.params.id}
+                  onApply={() => apply(route.params.id)}
+                  onBack={() => navigate('browse')}
+                  saved={saved}
+                  onSave={saveJob}
+                />
+              )}
+
+              {route.name === 'apply' && (
+                <ApplySim id={route.params.id} onContinue={() => apply(route.params.id)} onBack={() => navigate('job', { id: route.params.id })} />
+              )}
+
+              {route.name === 'submitted' && (
+                <Submitted jobId={route.params.jobId} onBrowse={() => navigate('browse')} onTrack={() => navigate('applications')} />
+              )}
+
+              {route.name === 'applications' && (
+                <ApplicationsList applications={applications} onTrack={() => navigate('track')} onWithdraw={withdraw} />
+              )}
+
+              {route.name === 'profile' && <Profile onNavigate={navigate} />}
+
+              {route.name === 'notifications' && <Notifications onNavigate={navigate} />}
+
+              {route.name === 'track' && <Track applications={applications} />}
+            </main>
+
+            <aside style={{ width: 300 }}>
+              <div style={{ background: 'white', padding: 16, borderRadius: 8, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+                <h4 style={{ margin: 0, marginBottom: 8 }}>Quick actions</h4>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                  <button onClick={() => navigate('browse')} style={btn}>Browse jobs</button>
+                  <button onClick={() => navigate('applications')} style={btnOutline}>My apps</button>
+                </div>
+                <div style={{ marginTop: 12 }}>
+                  <strong>Saved jobs</strong>
+                  <ul style={{ paddingLeft: 16 }}>
+                    {saved.length === 0 ? <li style={{ color: '#6b7280' }}>No saved jobs</li> : saved.map((id) => { const j = JOBS.find(x => x.id === id); return <li key={id}>{j?.title}</li> })}
+                  </ul>
+                </div>
+              </div>
+
+              <div style={{ height: 16 }} />
+
+              <div style={{ background: 'white', padding: 16, borderRadius: 8, boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+                <h4 style={{ marginTop: 0 }}>Applications</h4>
+                <div style={{ fontSize: 13, color: '#374151' }}>{applications.length} active</div>
+                <div style={{ height: 12 }} />
+                <button onClick={() => navigate('applications')} style={btn}>View all</button>
+              </div>
+            </aside>
+          </div>
+
+          <footer style={{ textAlign: 'center', padding: 20, color: '#6b7280' }}></footer>
+        </div>
+      )
+    }
+
+    // ---------- small components & styles ----------
+    const btn = { padding: '8px 10px', background: '#0ea5e9', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' }
+    const btnOutline = { padding: '8px 10px', background: 'white', color: '#0ea5e9', border: '1px solid #0ea5e9', borderRadius: 6, cursor: 'pointer' }
+
+    function TopNav({ onNavigate }) {
+      return (
+        <div style={{ background: '#08223b', color: 'white', padding: 12 }}>
+          <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
+              <div style={{ fontWeight: 700, fontSize: 18, cursor: 'pointer' }} onClick={() => onNavigate('home')}>Getworx</div>
+              <nav style={{ display: 'flex', gap: 12 }}>
+                <a onClick={() => onNavigate('home')} style={link}>Home</a>
+                <a onClick={() => onNavigate('browse')} style={link}>Browse Jobs</a>
+                <a onClick={() => onNavigate('applications')} style={link}>My Applications</a>
+                <a onClick={() => onNavigate('profile')} style={link}>Profile</a>
+              </nav>
+            </div>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <button onClick={() => onNavigate('notifications')} style={{ ...btnOutline, padding: '6px 10px' }}>Notifications</button>
+              <div style={{ background: 'white', color: '#111827', padding: '6px 8px', borderRadius: 20 }}>John Doe</div>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    const link = { color: 'white', cursor: 'pointer', fontSize: 14 }
+
+    function Home({ onSearch, jobs, onOpen, onSave, saved }) {
+      return (
+        <div>
+          <section style={{ background: 'white', padding: 16, borderRadius: 8, marginBottom: 16 }}>
+            <h2 style={{ margin: 0 }}>Find your next opportunity</h2>
+            <div style={{ height: 8 }} />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input placeholder="Search jobs by title, skills, company or location" style={{ flex: 1, padding: 10, borderRadius: 6, border: '1px solid #e5e7eb' }} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(e.target.value) }} />
+              <button onClick={() => onSearch('')} style={btn}>Search Jobs</button>
+            </div>
+            <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap', color: '#6b7280' }}>
+              <span style={tag}>Frontend Developer</span>
+              <span style={tag}>React</span>
+              <span style={tag}>Bengaluru</span>
+            </div>
+          </section>
+
+          <section>
+            <h3>Jobs Recommended For You</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+              {jobs.map((j) => (
+                <JobCard key={j.id} job={j} onOpen={onOpen} onSave={onSave} saved={saved.includes(j.id)} />
+              ))}
+            </div>
+          </section>
+        </div>
+      )
+    }
+
+    const tag = { background: '#f3f4f6', padding: '6px 10px', borderRadius: 999 }
+
+    function Browse({ jobs, onOpen, onSave, saved, query, setQuery }) {
+      return (
+        <div>
+          <div style={{ marginBottom: 12, display: 'flex', gap: 8 }}>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." style={{ flex: 1, padding: 10, borderRadius: 6, border: '1px solid #e5e7eb' }} />
+            <button style={btn} onClick={() => {}}>Filter</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+            {jobs.map(j => <JobCard key={j.id} job={j} onOpen={onOpen} onSave={onSave} saved={saved.includes(j.id)} />)}
+          </div>
+        </div>
+      )
+    }
+
+    function JobCard({ job, onOpen, onSave, saved }) {
+      return (
+        <div style={{ background: 'white', padding: 12, borderRadius: 8, boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
+          <div style={{ fontWeight: 700 }}>{job.title}</div>
+          <div style={{ fontSize: 13, color: '#6b7280' }}>{job.company} • {job.location}</div>
+          <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ fontSize: 13, color: '#10b981' }}>Match {job.match}%</div>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+              <button onClick={() => onOpen(job.id)} style={{ padding: '6px 8px', borderRadius: 6, background: '#0ea5e9', color: 'white', border: 'none' }}>View</button>
+              <button onClick={() => onSave(job.id)} style={{ padding: '6px 8px', borderRadius: 6, background: saved ? '#fde68a' : '#f3f4f6', border: '1px solid #e5e7eb' }}>{saved ? 'Saved' : 'Save'}</button>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    function JobDetails({ id, onApply, onBack, saved, onSave }) {
+      const job = JOBS.find(j => j.id === id) || JOBS[0]
+      return (
+        <div>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+            <button onClick={onBack} style={btnOutline}>Back</button>
+            <div style={{ marginLeft: 'auto' }}>
+              <button onClick={() => onSave(job.id)} style={{ ...btn, background: saved ? '#fbbf24' : '#0ea5e9' }}>{saved ? 'Saved' : 'Save'}</button>
+            </div>
+          </div>
+
+          <div style={{ background: 'white', padding: 16, borderRadius: 8 }}>
+            <h2 style={{ marginTop: 0 }}>{job.title}</h2>
+            <div style={{ color: '#6b7280' }}>{job.company} • {job.location} • {job.exp}</div>
+            <div style={{ marginTop: 12 }}>
+              <strong>Job description</strong>
+              <p style={{ color: '#374151' }}>This is a demo description for the preview. In the full app this would be the real job description from your backend or CMS.</p>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <strong>Key skills</strong>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>{job.skills.map(s => <span key={s} style={tag}>{s}</span>)}</div>
+            </div>
+            <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+              <button onClick={onApply} style={btn}>Apply</button>
+              <button onClick={() => alert('Share link copied')} style={btnOutline}>Share</button>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    function ApplySim({ id, onContinue, onBack }) {
+      return (
+        <div style={{ background: 'white', padding: 16, borderRadius: 8 }}>
+          <h3>Application</h3>
+          <div style={{ marginTop: 8 }}>
+            <label style={{ fontSize: 14, color: '#6b7280' }}>Full name</label>
+            <input style={{ width: '100%', border: '1px solid #e5e7eb', borderRadius: 6, padding: '8px 12px' }} defaultValue="John Doe" />
+          </div>
+          <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
+            <button onClick={onBack} style={btnOutline}>Back</button>
+            <button onClick={onContinue} style={btn}>Continue</button>
+          </div>
+        </div>
+      )
+    }
+
+    function Submitted({ jobId, onBrowse, onTrack }) {
+      return (
+        <div style={{ background: 'white', padding: 16, borderRadius: 8 }}>
+          <div style={{ fontSize: 32, color: '#10b981' }}>✓</div>
+          <h2>Application submitted</h2>
+          <p>You successfully applied for the job — we will notify you about next steps.</p>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={onTrack} style={btn}>Track application</button>
+            <button onClick={onBrowse} style={btnOutline}>Browse more jobs</button>
+          </div>
+        </div>
+      )
+    }
+
+    function ApplicationsList({ applications, onWithdraw }) {
+      return (
+        <div>
+          <h2>My Applications</h2>
+          <div style={{ background: 'white', padding: 12, borderRadius: 8 }}>
+            {applications.length === 0 ? <div style={{ color: '#6b7280' }}>No applications yet</div> : (
+              <ul style={{ paddingLeft: 16 }}>
+                {applications.map(app => {
+                  const j = JOBS.find(x => x.id === app.jobId) || { title: 'Unknown' }
+                  return (
+                    <li key={app.jobId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 8, borderBottom: '1px solid #eef2f7' }}>
+                      <div>
+                        <div style={{ fontWeight: 700 }}>{j.title}</div>
+                        <div style={{ color: '#6b7280', fontSize: 13 }}>{j.company} • {app.date} • {app.status}</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button onClick={() => alert('Tracking not implemented in preview')} style={btnOutline}>Track</button>
+                        <button onClick={() => { if (confirm('Withdraw application?')) { onWithdraw(app.jobId) } }} style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #e5e7eb' }}>Withdraw</button>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      )
+    }
+
+    function Profile() {
+      return (
+        <div>
+          <h2>Profile</h2>
+          <div style={{ background: 'white', padding: 12, borderRadius: 8 }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ width: 88, height: 88, borderRadius: 999, background: '#f59e0b', margin: '0 auto' }} />
+              <h3>John Doe</h3>
+              <p style={{ color: '#6b7280' }}>Bengaluru, India</p>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <label style={{ fontSize: 14, color: '#6b7280' }}>Summary</label>
+              <textarea style={{ width: '100%', minHeight: 80, padding: 8, border: '1px solid #e5e7eb', borderRadius: 6 }} defaultValue={'Frontend engineer with 6+ years building performant web apps using React, TypeScript and Node.'} />
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    function Notifications() {
+      return (
+        <div>
+          <h2>Notifications</h2>
+          <div style={{ background: 'white', padding: 12, borderRadius: 8 }}>
+            <div style={{ fontWeight: 700 }}>New job match: Senior Frontend Engineer at Zencorp</div>
+            <div style={{ color: '#6b7280', marginTop: 6 }}>2h ago • Based on your skills: React, TS</div>
+          </div>
+        </div>
+      )
+    }
+
+    function Track({ applications }) {
+      return (
+        <div>
+          <h2>Track application</h2>
+          <div style={{ background: 'white', padding: 12, borderRadius: 8 }}>
+            <div>Application submitted • Completed</div>
+            <div style={{ marginTop: 8 }}>Recruiter review • Pending</div>
+          </div>
+        </div>
+      )
+    }
+
+    ReactDOM.render(<GetworxPreview />, document.getElementById('root'))
+  </script>
+</body>
+</html>
